@@ -1,0 +1,134 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: ai-test-platform
+
+  # 评测任务支持直接上传 PRD 文件（docx / pdf 解析在服务端做）
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+
+  datasource:
+    url: jdbc:sqlite:data/aitest.db?busy_timeout=5000
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      # SQLite 单写者模型，连接池保持为 1 最稳；后续切 MySQL 去掉此段即可
+      maximum-pool-size: 1
+      minimum-idle: 1
+      connection-timeout: 10000
+
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: false
+
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: Asia/Shanghai
+
+  # ------------------------------------------------------------------
+  # 模型接入（OpenAI 兼容协议：DeepSeek / OpenAI / 内网网关皆可）
+  # 接口地址、模型名、API Key 不写在配置文件里，改为在平台
+  # 「系统管理 → 模型配置」页按功能维护（存库，保存即生效）。
+  # 这里关掉 Spring AI 自动配置，避免启动就依赖外部模型服务；
+  # 实际调用由 ModelClientFactory 按库中配置构建 ChatClient。
+  # ------------------------------------------------------------------
+  ai:
+    model:
+      chat: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+
+  # ------------------------------------------------------------------
+  # 企业 SSO（OAuth2 / OIDC）：默认关闭。
+  # 填入下面任意一个 registration 后，后端自动暴露 /oauth2/authorization/{registrationId}，
+  # 前端登录页会自动出现对应 SSO 按钮。示例（以标准 OIDC 为例）：
+  # ------------------------------------------------------------------
+  # security:
+  #   oauth2:
+  #     client:
+  #       registration:
+  #         oidc:
+  #           client-id: ${SSO_CLIENT_ID}
+  #           client-secret: ${SSO_CLIENT_SECRET}
+  #           scope: openid,profile,email
+  #           redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+  #           authorization-grant-type: authorization_code
+  #           client-name: 企业统一登录
+  #       provider:
+  #         oidc:
+  #           issuer-uri: ${SSO_ISSUER_URI}
+
+app:
+  jwt:
+    # 生产环境务必通过环境变量 JWT_SECRET 覆盖（至少 32 字节）
+    secret: ${JWT_SECRET:ai-test-platform-dev-secret-key-please-change-in-production-0123456789}
+    issuer: ai-test-platform
+    access-token-ttl: 30m
+    refresh-token-ttl: 7d
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - http://localhost:5174
+      - http://127.0.0.1:5173
+      - http://127.0.0.1:5174
+  frontend:
+    base-url: http://localhost:5174
+    oauth2-callback-path: /oauth2/callback
+  # 评测 Agent 的可调参数（模型连接信息见「系统管理 → 模型配置」）
+  agent:
+    # 领域之间并行：15 个领域 + 并发 8 ≈ 2 轮模型调用；模型限流时调低即可
+    rubric-author:
+      max-retries: 2
+      concurrency: 8
+    rubric-judge:
+      max-retries: 2
+      concurrency: 6
+    # 测试用例生成：按模块并行调用模型
+    test-case:
+      max-retries: 3
+      concurrency: 6
+      # 超长需求拆分：需求原文超过 chunk-threshold 字时按章节切成不超过 chunk-max-chars 的多段，
+      # 并行拆需求点后合并去重编号；生成用例阶段只把与模块相关的片段喂给模型（避免输出 JSON 被截断）
+      chunk-threshold: 8000
+      chunk-max-chars: 6000
+      # 生成用例：单次模型调用最多覆盖的需求点数，超过按批拆分（批间传递已生成标题避免雷同）
+      case-batch-points: 12
+    # 变更验收用例：按模块并行调用模型
+    acceptance-case:
+      max-retries: 3
+      concurrency: 6
+    # 用例执行：浏览器逐条执行，单条用例最多允许的动作/判定轮次
+    test-run:
+      max-retries: 1
+      concurrency: 1
+      max-steps: 8
+  seed:
+    # 首次启动自动创建的管理员账号（已存在则跳过）
+    admin-username: admin
+    admin-password: Admin@123
+    admin-nickname: 超级管理员
+    enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+logging:
+  level:
+    com.aitest.platform: INFO
+    org.springframework.security: INFO

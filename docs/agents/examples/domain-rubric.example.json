@@ -1,0 +1,50 @@
+{
+  "domainId": "ppe_management",
+  "index": 7,
+  "letter": "G",
+  "title": "劳保用品管理",
+  "boundary": {
+    "covers": ["劳保用品清单的查询、分页、新增、修改、字段约束和图片上传"],
+    "excludes": ["SOP 中引用劳保用品的业务；SOP 侧“最多 6 个、来源劳保用品清单”的约束在风险资料领域评分"],
+    "onlyEvaluates": ["劳保用品清单的业务功能和字段约束", "不评系统视觉主题规范"]
+  },
+  "groups": [
+    {
+      "groupId": "ppe_management-G1",
+      "name": "劳保用品清单",
+      "boundary": "劳保用品清单页面的列表检索、分页浏览、创建、修改和基础字段维护。",
+      "checkpoints": [
+        {
+          "id": "G01",
+          "title": "劳保用品查询",
+          "priorityCandidate": true,
+          "background": "劳保用品清单需要支持按名称检索。",
+          "criteria": {
+            "trigger": ["用户在名称输入框中输入内容并点击查询"],
+            "precondition": [],
+            "behavior": ["系统根据输入名称筛选劳保用品表格数据"],
+            "constraint": [],
+            "result": ["列表重新渲染为符合条件的数据"],
+            "permission": []
+          },
+          "anchors": [{ "file": "spec.md", "start": 3247, "end": 3268 }]
+        },
+        {
+          "id": "G02",
+          "title": "图片上传字段",
+          "priorityCandidate": false,
+          "background": "劳保用品需要维护图片。",
+          "criteria": {
+            "trigger": ["用户在新增或修改表单中上传图片"],
+            "precondition": [],
+            "behavior": ["系统接收图片并随劳保用品记录保存"],
+            "constraint": [],
+            "result": ["劳保用品记录带可查看的图片"],
+            "permission": []
+          },
+          "anchors": [{ "file": "spec.md", "start": 3263, "end": 3266 }]
+        }
+      ]
+    }
+  ]
+}

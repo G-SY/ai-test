@@ -1,0 +1,17 @@
+{
+  "domainId": "ppe_management",
+  "items": [
+    {
+      "itemId": "G01",
+      "verdict": "pass",
+      "evidence": [{ "file": "candidate/requirements/ppe.md", "start": 12, "end": 18 }],
+      "note": "候选写明名称输入框与按名称筛选列表的行为，覆盖查询检查点。"
+    },
+    {
+      "itemId": "G02",
+      "verdict": "fail",
+      "evidence": [],
+      "note": "候选只说明可上传图片，未写图片随记录保存及可查看结果。"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitest.local/schemas/judge-report.schema.json",
+  "title": "JudgeReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["domainId", "items"],
+  "properties": {
+    "domainId": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$" },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["itemId", "verdict", "evidence", "note"],
+        "properties": {
+          "itemId": { "type": "string", "pattern": "^[A-Z][0-9]{2}$" },
+          "verdict": { "type": "string", "enum": ["pass", "fail"] },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file", "start", "end"],
+              "properties": {
+                "file": { "type": "string", "minLength": 1 },
+                "start": { "type": "integer", "minimum": 1 },
+                "end": { "type": "integer", "minimum": 1 }
+              }
+            }
+          },
+          "note": { "type": "string", "minLength": 2, "maxLength": 200 }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "verdict": { "const": "pass" } }, "required": ["verdict"] },
+            "then": { "properties": { "evidence": { "minItems": 1 } } }
+          }
+        ]
+      }
+    }
+  }
+}
